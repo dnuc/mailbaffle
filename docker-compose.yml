@@ -1,0 +1,43 @@
+# MailBaffle
+# Die Ordner "app" und "data" liegen neben dieser Datei. Werte mit <...> ersetzen, dann: docker compose up -d
+#
+# In Portainer oder einer anderen Oberfläche gibt es kein "neben dieser Datei". Dort die Umgebungsvariable
+# APP_DIR auf den vollen Pfad des Ordners setzen, der "app" und "data" enthält.
+#
+# Danach http://<Server-IP>:8095 öffnen, besser über einen Reverse Proxy per HTTPS, z. B. https://mailbaffle.example.com
+#
+# Enthält ein Passwort ein $, muss es hier als $$ stehen, sonst kommt es verändert an.
+
+services:
+  mailbaffle:
+    image: python:3.13-alpine
+    container_name: mailbaffle
+    restart: unless-stopped
+    command: ["python", "-B", "/app/app.py"]
+    ports:
+      # Falls 8095 belegt ist, nur diese Zahl ändern.
+      # Läuft der Reverse Proxy auf demselben Gerät, besser "127.0.0.1:8095:8080":
+      # Dann ist die App nur noch per HTTPS erreichbar.
+      - "8095:8080"
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    volumes:
+      - ${APP_DIR:-.}/app:/app:ro
+      - ${APP_DIR:-.}/data:/data
+    environment:
+      TZ: Europe/Berlin
+      ALIAS_DOMAIN: "<deine Domain, z. B. example.com>"
+      APP_PASSWORD: "<Passwort für die Web-App>"
+      # Adressen, die nie als Alias angelegt oder gesperrt werden dürfen (mit Komma getrennt)
+      PROTECTED: "<deine echte Adresse>"
+      # Nur nötig, wenn die App unter einem Namen außerhalb der Alias-Domain läuft
+      APP_HOST: ""
+      # Zugang zum Postfach per ManageSieve, nur zum Sperren nötig. Leer lassen = Sperren aus.
+      # mailbox.org mit aktivem 2FA: ein E-Mail-App-Passwort verwenden.
+      SIEVE_HOST: "imap.mailbox.org"
+      SIEVE_USER: ""       # bei mailbox.org deine Haupt-Mailadresse
+      SIEVE_PASSWORD: ""
+      # Leer = Mails an gesperrte Aliasse werden verworfen.
+      # Mit Ordnername (muss existieren) landen sie stattdessen dort.
+      BLOCK_FOLDER: ""

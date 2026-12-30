@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MailBaffle</title>
+<link rel="manifest" href="/manifest.json">
+<link rel="icon" href="/icon.png">
+<link rel="apple-touch-icon" href="/icon.png">
+<link rel="preload" href="/geist-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<meta name="theme-color" content="#eceef1" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0f1113" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="MailBaffle">
+<style>
+@font-face { font-family: Geist; font-weight: 100 900; font-display: swap; src: url(/geist-latin-wght-normal.woff2); }
+:root { color-scheme: light dark;
+  --page: light-dark(#eceef1, #0f1113); --card: light-dark(#fff, #1a1d21); --ink: light-dark(#14171a, #f1f3f5); --dim: light-dark(#5b636c, #9ea7b0);
+  --fill: light-dark(#eff1f3, #262a2f); --line: light-dark(#dde1e5, #2b3036); --red: light-dark(#c4203a, #ff8c9b);
+  --go: light-dark(#0a5cff, #2a6bf5); --accent: light-dark(#0a5cff, #6ea3ff); }
+* { box-sizing: border-box; min-width: 0; }
+[hidden] { display: none !important; }
+html { overflow-x: clip; }
+.hero:has(#login:not([hidden]), #down:not([hidden])) { min-height: 100dvh; }
+body { margin: 0; min-height: 100dvh; background: var(--page); color: var(--ink); font: 16px/1.5 Geist, system-ui, sans-serif; overflow-x: clip; -webkit-font-smoothing: antialiased; }
+h1, p, ul { margin: 0; padding: 0; }
+.in { max-width: 880px; margin: 0 auto; }
+.hero, main { padding-left: max(16px, 4vw, env(safe-area-inset-left)); padding-right: max(16px, 4vw, env(safe-area-inset-right)); }
+
+button, input, select { font: inherit; color: inherit; min-height: 44px; border: 0; border-radius: 14px; }
+button { flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 8px; background: var(--fill); padding: 8px 18px; font-weight: 500; cursor: pointer; touch-action: manipulation; transition: background .15s, scale .15s; }
+button:hover { background: color-mix(in srgb, var(--fill), var(--ink) 8%); }
+button:active { scale: .97; }
+button.go { background: var(--go); color: #fff; }
+button.go:hover { background: color-mix(in srgb, var(--go), #000 14%); }
+button.bad { color: var(--red); }
+button.plain { background: none; }
+button.plain:hover { background: color-mix(in srgb, transparent, var(--ink) 8%); }
+button.icon { width: 44px; padding: 0; background: none; color: var(--dim); }
+button.icon:hover, button.icon[aria-expanded=true] { background: var(--fill); color: var(--ink); }
+button:disabled { opacity: .4; cursor: default; scale: none; }
+svg.i { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+input, select { width: 100%; background: var(--fill); padding: 8px 16px; }
+input::placeholder { color: var(--dim); opacity: 1; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.dim { color: var(--dim); }
+
+.hero { padding-top: calc(env(safe-area-inset-top) + 20px); padding-bottom: 104px; }
+.bar { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+h1 { font-size: 1.15rem; font-weight: 600; letter-spacing: -.02em; }
+.bar a { display: flex; align-items: center; gap: 10px; min-height: 44px; color: inherit; text-decoration: none; border-radius: 10px; }
+.bar svg { width: 32px; height: 32px; }
+#nav { font-weight: 500; padding: 0 4px; }
+#create { padding-top: clamp(40px, 8vh, 84px); text-align: center; }
+#preview { font-size: clamp(1.8rem, 6.4vw, 4rem); font-weight: 600; letter-spacing: -.045em; line-height: 1.08; min-height: 2.16em; display: grid; align-content: end; overflow-wrap: anywhere; margin-bottom: 28px; }
+#preview i, #preview span span, .mail span { display: inline-block; }
+#preview i { font-style: normal; opacity: .75; }
+#preview b { font-weight: inherit; color: var(--accent); }
+#preview.idle { color: color-mix(in srgb, var(--ink) 62%, transparent); } #preview.idle i { opacity: 1; }
+.dock { display: flex; gap: 8px; align-items: center; max-width: 640px; min-height: 68px; margin: 0 auto; padding: 8px; background: var(--card); border-radius: 24px; box-shadow: 0 1px 2px #0000000f, 0 18px 44px -12px light-dark(#14171a4d, #000000b0); }
+.dock:has(#provider:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+.dock button { min-height: 52px; border-radius: 16px; padding-inline: 22px; }
+#provider { background: none; font-size: 1.15rem; min-height: 52px; }
+#provider:focus { outline: none; }
+#after { justify-content: space-between; }
+#after p { display: flex; align-items: center; gap: 10px; padding-left: 12px; font-weight: 500; margin-right: auto; }
+#after p svg { padding: 4px; width: 28px; height: 28px; border-radius: 50%; background: #12804a; color: #fff; stroke-width: 2.6; }
+.done #preview { animation: pop .35s cubic-bezier(.2, 1.4, .4, 1); }
+.done #after p svg path { stroke-dasharray: 24; animation: draw .4s .1s ease-out both; }
+@keyframes pop { from { scale: .96; } }
+@keyframes draw { from { stroke-dashoffset: 24; } }
+#more { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 12px; max-width: 640px; margin: 14px auto 0; text-align: left; }
+#more label { display: block; font-size: .9rem; padding: 0 0 4px 4px; }
+#more input, #more select { background: var(--card); }
+#dayshint { grid-column: 1 / -1; padding-left: 4px; }
+#known { justify-content: center; margin-top: 14px; }
+#opts { margin-top: 10px; }
+
+main { margin-top: -64px; padding-bottom: max(96px, env(safe-area-inset-bottom)); }
+.sheet { background: var(--card); border-radius: 28px; padding: 16px; box-shadow: 0 0 0 1px var(--line), 0 24px 60px -30px light-dark(#14171a40, #000); }
+.tools { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+.tools input { flex: 1 1 240px; }
+.tabs { display: flex; background: var(--fill); border-radius: 14px; padding: 4px; }
+.tabs button { gap: 5px; background: none; min-height: 40px; border-radius: 10px; padding-inline: 14px; color: var(--dim); }
+.tabs small { font-size: .85em; font-weight: 400; }
+.tabs [aria-pressed=true] { background: light-dark(#fff, #3a4047); color: var(--ink); box-shadow: 0 1px 3px #00000022; }
+#list { list-style: none; }
+#list li { border-radius: 18px; transition: background .15s; }
+#list li:has(.panel) { background: var(--fill); }
+@media (hover: hover) { #list li:hover { background: var(--fill); } }
+.item { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 14px; align-items: center; padding: 11px 8px 11px 12px; }
+.face { width: 44px; height: 44px; border-radius: 13px; display: grid; place-items: center; font-weight: 600; font-size: 1.1rem; background: light-dark(#e2e6ea, #2c3238); }
+.who { font-weight: 600; letter-spacing: -.01em; display: flex; flex-wrap: wrap; gap: 0 8px; align-items: center; overflow-wrap: anywhere; }
+.item .dim { font-size: .94rem; overflow-wrap: anywhere; }
+.blocked .face { opacity: .6; }
+.pill { font-size: .82rem; font-weight: 500; letter-spacing: 0; color: var(--tone); background: color-mix(in srgb, var(--tone) 12%, transparent); padding: 1px 9px; border-radius: 99px; --tone: var(--dim); }
+.pill.good { --tone: var(--accent); } .pill.void { --tone: var(--red); }
+.acts { display: flex; gap: 2px; }
+#list button.icon:hover, #list button.icon[aria-expanded=true] { background: color-mix(in srgb, transparent, var(--ink) 9%); }
+.panel { padding: 2px 12px 14px 70px; display: grid; gap: 10px; }
+.panel form { display: flex; gap: 8px; align-items: end; }
+.panel form label { flex: 1; }
+.fields { display: grid; grid-template-columns: 2fr 1fr; gap: 10px; }
+.fields label { font-size: .9rem; } .fields label > * { display: block; margin-top: 4px; font-size: 1rem; }
+:is(.panel, .box) :is(input, select, button) { background: var(--card); }
+:is(.panel, .box) button.plain { background: none; }
+.notice { background: color-mix(in srgb, var(--red) 9%, var(--card)); border-radius: 18px; padding: 16px; margin-bottom: 12px; display: grid; gap: 12px; }
+.notice button { background: var(--card); }
+pre { margin: 0; overflow-x: auto; font-size: .8rem; background: var(--card); padding: 12px; border-radius: 12px; }
+#empty { padding: 40px 16px; text-align: center; }
+footer { text-align: center; margin-top: 20px; }
+#links { text-align: center; }
+#links h2 { margin: 0 0 6px; font-size: clamp(2rem, 5vw, 3rem); font-weight: 600; letter-spacing: -.04em; line-height: 1.1; }
+#links .sheet { margin: 36px 0 20px; padding: 8px; text-align: left; }
+.way { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; padding: 16px 12px; }
+.way > div { flex: 1 1 280px; }
+.way h3 { margin: 0; font-size: 1.06rem; font-weight: 600; letter-spacing: -.01em; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; }
+.box { background: var(--fill); border-radius: 18px; padding: 18px; margin: 0 4px 8px; display: grid; gap: 14px; }
+ol { margin: 0; padding-left: 1.4em; display: grid; gap: 6px; }
+.pair { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 8px; }
+.pair label { grid-column: 1 / -1; font-size: .94rem; }
+#marklet { background: var(--fill); color: var(--ink); font-weight: 500; text-decoration: none; padding: 10px 18px; border-radius: 14px; cursor: grab; }
+@media (hover: none) { #mark { display: none; } }
+footer a { color: var(--dim); display: inline-block; padding: 10px; border-radius: 10px; text-underline-offset: 3px; }
+#login, #down { max-width: 400px; margin: 0 auto; padding: 16vh 0 10vh; display: grid; gap: 12px; }
+#login input { background: var(--card); min-height: 52px; }
+#login button, #down button { min-height: 52px; }
+#toast { position: fixed; left: 50%; bottom: max(20px, env(safe-area-inset-bottom)); translate: -50% 0; width: max-content; max-width: calc(100vw - 32px); background: #14171a; color: #fff; border-radius: 18px; box-shadow: 0 0 0 1px #ffffff24, 0 16px 40px -10px #00000080; padding: 6px 6px 6px 18px; display: flex; align-items: center; gap: 12px; min-height: 56px; z-index: 5; animation: rise .22s ease-out; }
+#toast button { background: #ffffff1f; color: #fff; }
+#toast.err { background: #a3172e; }
+@keyframes rise { from { opacity: 0; translate: -50% 12px; } }
+@media (max-width: 620px) {
+  #create { padding-top: 32px; }
+  .dock { flex-wrap: wrap; }
+  .dock button { flex: 1 1 100%; }
+  #after p { flex: 1 1 100%; padding-block: 8px; } #after button { flex: 1 1 0; padding-inline: 10px; }
+  .sheet { padding: 10px; border-radius: 24px; }
+  .item { gap: 12px; padding: 10px 2px 10px 8px; }
+  .panel { padding-left: 12px; } .fields { grid-template-columns: 1fr; }
+  .tabs { flex: 1 1 100%; } .tabs button { flex: 1 1 auto; padding-inline: 4px; gap: 4px; }
+}
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<header class="hero"><div class="in">
+  <div class="bar"><h1><a href="#"><svg viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="116" fill="#0a5cff"/><g stroke-width="28" stroke-linejoin="round"><path fill="#fff" stroke="#fff" d="M118 214 256 318 394 214V366A30 30 0 0 1 364 396H148A30 30 0 0 1 118 366Z"/><path fill="#a9c6ff" stroke="#a9c6ff" d="M166 144H346L256 212Z"/></g></svg>MailBaffle</a></h1><a id="nav" hidden></a></div>
+
+  <form id="login" hidden>
+    <label for="pw">Passwort</label>
+    <input id="pw" type="password" autocomplete="current-password">
+    <button class="go">Anmelden</button>
+    <p id="plain" hidden>Diese Verbindung ist nicht verschlüsselt. Melde dich besser über die HTTPS-Adresse an.</p>
+  </form>
+
+  <form id="create" autocomplete="off" hidden>
+    <p id="preview" aria-live="polite"></p>
+    <div class="dock" id="draft">
+      <input id="provider" aria-label="Für welchen Anbieter?" placeholder="Für welchen Anbieter?" maxlength="80" enterkeyhint="done" autocapitalize="words" spellcheck="false">
+      <button class="go">Anlegen und kopieren</button>
+    </div>
+    <div class="dock" id="after" hidden>
+      <p><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span id="status"></span></p>
+      <button type="button" id="again">Nochmal kopieren</button>
+      <button type="button" class="go" id="next">Nächste</button>
+    </div>
+    <div id="known" class="row" hidden></div>
+    <button type="button" class="plain" id="opts" aria-expanded="false" aria-controls="more">Notiz, Wunschname oder Ablauf</button>
+    <div id="more" hidden>
+      <div><label for="note">Notiz</label><input id="note" maxlength="500"></div>
+      <div><label for="own">Wunschname statt Zufall</label><input id="own" maxlength="80" autocapitalize="off" spellcheck="false" placeholder="z. B. rechnungen"></div>
+      <div><label for="days">Gültig</label><select id="days"><option value="0">Unbegrenzt</option><option value="7">7 Tage</option><option value="30">30 Tage</option><option value="90">90 Tage</option></select></div>
+      <p id="dayshint" hidden>Danach sperrt die App die Adresse von selbst.</p>
+    </div>
+  </form>
+
+  <div id="down" hidden>
+    <p>Keine Verbindung zur App. Läuft sie nur im Heimnetz, muss unterwegs das VPN an sein.</p>
+    <button type="button" class="go" id="retry">Erneut versuchen</button>
+  </div>
+</div></header>
+
+<main id="app" hidden><div class="in">
+  <div class="sheet">
+    <section id="sync" class="notice" hidden aria-live="polite"></section>
+    <div class="tools">
+      <input id="q" type="search" placeholder="Suchen" aria-label="Aliasse durchsuchen">
+      <div class="tabs" id="tabs" role="group" aria-label="Anzeigen"></div>
+    </div>
+    <ul id="list"></ul>
+    <p id="empty" class="dim" hidden></p>
+  </div>
+  <footer>
+    <a href="/export.csv">Als CSV exportieren</a>
+    <button type="button" class="plain dim" id="logout">Abmelden</button>
+  </footer>
+</div></main>
+<main id="links" hidden><div class="in">
+  <h2>Verbindungen</h2>
+  <p class="dim">Lege Aliasse dort an, wo du sie brauchst.</p>
+  <div class="sheet">
+    <section class="way">
+      <div><h3>Mailanbieter <span class="pill" id="mailpill"></span></h3><p class="dim" id="mailtext"></p></div>
+      <button type="button" id="push">Neu übertragen</button>
+    </section>
+    <section class="way">
+      <div><h3>Bitwarden <span class="pill" id="bwpill"></span></h3><p class="dim">Erzeugt den Alias direkt beim Anlegen eines Logins.</p></div>
+      <button type="button" id="bw" aria-expanded="false" aria-controls="bwbox"></button>
+    </section>
+    <div id="bwbox" class="box" hidden>
+      <p>Wähle in Bitwarden im Generator unter Benutzername den Typ „Weitergeleitetes E-Mail-Alias“ und den Dienst <strong>SimpleLogin</strong>. Trage dort diese beiden Werte ein:</p>
+      <div class="pair"><label for="bwurl">Selbst gehostete Server-URL</label><input id="bwurl" readonly><button type="button" id="bwurlcopy">Kopieren</button></div>
+      <div class="pair" id="bwkeyrow" hidden><label for="bwkey">API-Schlüssel, nur jetzt sichtbar</label><input id="bwkey" readonly autocomplete="off"><button type="button" id="bwkeycopy">Kopieren</button></div>
+      <p id="bwstate"></p>
+      <div class="row"><button type="button" id="bwnew"></button><button type="button" class="plain bad" id="bwoff">Verbindung trennen</button></div>
+      <p id="bwwarn" class="dim">Bitwarden akzeptiert nur HTTPS mit einem Namen. Öffne die App über ihre HTTPS-Adresse und richte es dort ein.</p>
+      <p class="dim">Mit dem Schlüssel lassen sich nur neue Aliasse anlegen, nichts ansehen, sperren oder löschen.</p>
+    </div>
+    <section class="way">
+      <div><h3>iPhone-Kurzbefehl <span class="pill" id="scpill"></span></h3><p class="dim">Webseite teilen, und der Alias liegt in der Zwischenablage.</p></div>
+      <button type="button" id="sc" aria-expanded="false" aria-controls="scbox"></button>
+    </section>
+    <div id="scbox" class="box" hidden>
+      <p>Teile auf dem iPhone eine Webseite und du bekommst sofort einen passenden Alias in die Zwischenablage. So legst du den Kurzbefehl einmal an, am einfachsten direkt auf dem iPhone:</p>
+      <div class="pair" id="sckeyrow" hidden><label for="sckey">API-Schlüssel, nur jetzt sichtbar</label><input id="sckey" readonly autocomplete="off"><button type="button" id="sckeycopy">Kopieren</button></div>
+      <p id="scstate"></p>
+      <div class="row"><button type="button" id="scnew"></button><button type="button" class="plain bad" id="scoff">Verbindung trennen</button></div>
+      <ol>
+        <li>Erzeuge hier oben einen Schlüssel und lass die Seite offen.</li>
+        <li>Lege in der App „Kurzbefehle“ einen neuen Kurzbefehl an und nimm die Aktion <strong>Inhalte von URL abrufen</strong>. Trage diese URL ein:</li>
+      </ol>
+      <div class="pair"><label for="scurl">URL</label><input id="scurl" readonly><button type="button" id="scurlcopy">Kopieren</button></div>
+      <ol start="3">
+        <li>Tippe in der Aktion auf <strong>Mehr anzeigen</strong> und stelle die Methode auf <strong>POST</strong>.</li>
+        <li>Füge einen Header hinzu: Schlüssel <strong>Authentication</strong>, als Text der API-Schlüssel von hier.</li>
+        <li>Wähle bei „Haupttext anfordern“ <strong>JSON</strong> und füge ein Textfeld an: Schlüssel <strong>url</strong>, als Text die Variable <strong>Kurzbefehleingabe</strong>.</li>
+        <li>Hänge zwei Aktionen an: <strong>In Zwischenablage kopieren</strong> und <strong>Mitteilung anzeigen</strong>, beide mit dem Inhalt der URL.</li>
+        <li>Schalte in den Details des Kurzbefehls <strong>Im Share-Sheet anzeigen</strong> ein und lass als Eingabe nur <strong>URLs</strong> zu.</li>
+      </ol>
+      <p id="scwarn" class="dim">Diese Verbindung ist nicht verschlüsselt. Öffne die App über ihre HTTPS-Adresse und richte es dort ein.</p>
+      <p class="dim">Läuft die App nur im Heimnetz, muss unterwegs das VPN an sein. Mit dem Schlüssel lassen sich nur neue Aliasse anlegen.</p>
+    </div>
+    <section class="way" id="mark">
+      <div><h3>Lesezeichen</h3><p class="dim">Zieh den Knopf in deine Lesezeichenleiste. Ein Klick öffnet MailBaffle, und der Anbieter ist schon eingetragen.</p></div>
+      <a id="marklet" draggable="true">Alias anlegen</a>
+    </section>
+  </div>
+</div></main>
+<div id="toast" role="status" hidden></div>
+<script>
+const $ = s => document.querySelector(s);
+const ABC = 'abcdefghjkmnpqrstuvwxyz23456789';  // ohne i, l, o, 0, 1
+const ICONS = {
+  copy: 'M9 9h9a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-7a2 2 0 0 1-2-2zM15 9V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h3',
+  more: 'M5 12h.01M12 12h.01M19 12h.01',
+};
+let S = null, suffix = '', filter = 'alle', openId = null, made = null, draft = null, code = 0, timer;
+
+function el(tag, text, cls) {
+  const e = document.createElement(tag);
+  if (text) e.textContent = text;
+  if (cls) e.className = cls;
+  return e;
+}
+function button(text, cls, fn, key) {
+  const b = el('button', text, cls);
+  b.type = 'button';
+  if (key) b.dataset.key = key;
+  b.addEventListener('click', () => fn(b));
+  return b;
+}
+function iconButton(name, label, fn, key) {
+  const b = button('', 'icon', fn, key), ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg'), path = document.createElementNS(ns, 'path');
+  svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('class', 'i');
+  path.setAttribute('d', ICONS[name]);
+  if (name === 'more') path.setAttribute('stroke-width', 3);
+  svg.append(path); b.append(svg);
+  b.title = label; b.setAttribute('aria-label', label);
+  return b;
+}
+
+function say(text, bad, action) {
+  const t = $('#toast');
+  clearTimeout(timer);
+  t.className = bad ? 'err' : '';
+  t.replaceChildren(el('span', text), action || button('Schließen', '', () => t.hidden = true));
+  t.hidden = false;
+  timer = setTimeout(() => t.hidden = true, bad ? 12000 : 6000);
+}
+
+function show(view) {
+  $('#login').hidden = view !== 'login';
+  $('#down').hidden = view !== 'down';
+  const links = location.hash === '#verbindungen', nav = $('#nav');
+  $('#app').hidden = $('#create').hidden = view !== 'app' || links;
+  $('#links').hidden = view !== 'app' || !links;
+  nav.hidden = view !== 'app';
+  nav.href = links ? '#' : '#verbindungen';
+  nav.textContent = links ? 'Alle Aliasse' : 'Verbindungen';
+}
+async function api(path, body) {
+  let r, d;
+  code = 0;
+  try {
+    r = await fetch(path, body ? {method: 'POST', headers: {'Content-Type': 'application/json', 'X-MailBaffle': '1'}, body: JSON.stringify(body)} : {});
+    d = await r.json();
+  } catch {
+    if (S) say('Keine Verbindung zur App. Läuft sie nur im Heimnetz, muss unterwegs das VPN an sein.', true);
+    else show('down');
+    return null;
+  }
+  code = r.status;
+  if (code === 401) { show('login'); $('#pw').focus(); }
+  if (!r.ok) {
+    if (body) say(d.error, true);
+    return null;
+  }
+  return d;
+}
+async function run(path, body, b) {
+  if (b) b.disabled = true;
+  const d = await api(path, body);
+  if (b) b.disabled = false;
+  if (d) { S = d; render(); }
+  return d;
+}
+const load = () => run('/api/state');
+
+// navigator.clipboard gibt es nur über HTTPS, im Heimnetz läuft die Seite oft über HTTP.
+// Muss direkt im Klick laufen, sonst verweigert Safari das Kopieren.
+async function copy(text) {
+  if (navigator.clipboard && isSecureContext) {
+    try { await navigator.clipboard.writeText(text); return true; } catch {}
+  }
+  const back = document.activeElement, t = el('textarea', text);
+  t.readOnly = true;
+  t.style.cssText = 'position:fixed;top:0;left:0;opacity:0;font-size:16px';
+  document.body.append(t);
+  t.focus({preventScroll: true}); t.setSelectionRange(0, text.length);
+  const ok = document.execCommand('copy');
+  t.remove(); back?.focus({preventScroll: true});
+  return ok;
+}
+async function copyAndSay(text, what = text) {
+  if (await copy(text)) say(what + ' kopiert');
+  else say('Kopieren hat nicht geklappt. Bitte den Text von Hand markieren.', true);
+}
+
+/* Neue Adresse */
+function slug(text) {
+  text = text.toLowerCase().replace(/[äöüß]/g, c => ({ä: 'ae', ö: 'oe', ü: 'ue', ß: 'ss'})[c]);
+  return text.normalize('NFKD').replace(/[^\x00-\x7f]/g, '').replace(/[^a-z0-9]+/g, '-').slice(0, 40).replace(/^-+|-+$/g, '');
+}
+function roll() {
+  suffix = [...crypto.getRandomValues(new Uint32Array(4))].map(n => ABC[n % ABC.length]).join('');
+}
+function address() {
+  const own = $('#own').value.trim().toLowerCase();
+  if (own) return own.replace('@' + S.domain, '') + '@' + S.domain;
+  const base = slug($('#provider').value);
+  return base && base + '.' + suffix + '@' + S.domain;
+}
+// Zwei Spannen, damit eine lange Adresse am liebsten vor dem @ umbricht
+const halves = a => a.split(/(?=@)/).map(t => el('span', t));
+function preview() {
+  const a = made || address(), p = $('#preview');
+  $('#draft').hidden = !!made;
+  $('#opts').style.visibility = made ? 'hidden' : '';
+  $('#after').hidden = !made;
+  $('#create').classList.toggle('done', !!made);
+  $('#more').hidden = !!made || $('#opts').getAttribute('aria-expanded') !== 'true';
+  p.className = a ? '' : 'idle';
+  const name = slug($('#provider').value), at = '@' + S.domain;
+  // Eigene Spanne, damit der Text im Raster eine Zeile bleibt
+  const line = el('span');
+  line.append(...(made ? halves(made)
+    : !a ? halves('anbieter.' + suffix + at)
+    : $('#own').value.trim() ? [a.split('@')[0], el('i', at)]
+    : [name, el('b', '.' + suffix), el('i', at)]));
+  p.replaceChildren(line);
+  $('#dayshint').hidden = $('#days').value === '0';
+  $('#draft .go').disabled = !a || !$('#provider').value.trim();
+
+  const old = !made && name && S.aliases.find(x => !x.blocked && slug(x.provider) === name);
+  $('#known').hidden = !old;
+  if (old) $('#known').replaceChildren(el('span', 'Du hast schon ' + old.address), button('Diese kopieren', '', () => copyAndSay(old.address)));
+}
+$('#create').addEventListener('input', preview);
+$('#opts').addEventListener('click', e => {
+  const open = e.target.getAttribute('aria-expanded') !== 'true';
+  e.target.setAttribute('aria-expanded', open);
+  if (!open) { $('#note').value = $('#own').value = ''; $('#days').value = '0'; }
+  preview();
+  if (open) $('#note').focus();
+});
+$('#create').addEventListener('submit', async e => {
+  e.preventDefault();
+  if (made || $('#draft .go').disabled) return;
+  const a = address(), provider = $('#provider').value.trim(), own = !!$('#own').value.trim();
+  const taken = S.aliases.some(x => x.address === a);
+  const copied = copy(a);
+  let d = await run('/api/create', {provider, note: $('#note').value, address: a, own, days: +$('#days').value}, $('#draft .go'));
+  if (!d && code === 409 && !own) {
+    // Entweder ging beim ersten Versuch nur die Antwort verloren, oder der Zufallsteil war schon vergeben
+    if (taken) roll();
+    else d = await load();
+  }
+  if (!d) return preview();
+  made = a;
+  preview();
+  $('#next').focus({preventScroll: true});
+  const ok = await copied;
+  $('#status').textContent = ok ? 'Angelegt und kopiert' : 'Angelegt';
+  $('#toast').hidden = true;
+  if (!ok) say('Angelegt, aber nicht kopiert. Tippe auf „Nochmal kopieren“.', true);
+});
+$('#again').addEventListener('click', () => copyAndSay(made));
+$('#next').addEventListener('click', () => {
+  made = null;
+  $('#create').reset();
+  $('#opts').setAttribute('aria-expanded', false);
+  roll(); preview();
+  $('#provider').focus();
+});
+
+/* Zugänge für Bitwarden und den Kurzbefehl, die nur Aliasse anlegen dürfen */
+const LINKS = {
+  bw: {name: 'bitwarden', url: location.origin, where: 'in Bitwarden', off: 'Bitwarden kann'},
+  sc: {name: 'shortcut', url: location.origin + '/api/shortcut', where: 'im Kurzbefehl', off: 'Der Kurzbefehl kann'},
+};
+function pill(id, text, tone) {
+  const p = $(`#${id}pill`);
+  p.textContent = text;
+  p.className = 'pill ' + tone;
+}
+function mailbox() {
+  const {enabled, pending, error} = S.sync, normal = 'MailBaffle pflegt dort nur die eigene Sperrliste. Deine anderen Filter bleiben unberührt.';
+  const [text, tone, info] = !enabled ? ['Nicht eingerichtet', '', 'Ohne Zugang trägst du die Sperrliste selbst ein. Wie du ihn einrichtest, steht in der README.']
+    : pending ? ['Ausstehend', 'void', error ? 'Die Sperrliste ist noch nicht angekommen: ' + error : normal]
+    : ['Aktuell', 'good', normal];
+  pill('mail', text, tone);
+  $('#mailtext').textContent = info;
+  $('#push').hidden = !enabled;
+}
+function link(id) {
+  const on = S.keys[LINKS[id].name];
+  $(`#${id}off`).hidden = !on;
+  $(`#${id}state`).textContent = on ? `Es gibt einen gültigen Schlüssel. Ein neuer ersetzt ihn, dann musst du ihn auch ${LINKS[id].where} ändern.` : 'Noch kein Schlüssel vorhanden, dieser Zugang ist aus.';
+  pill(id, on ? 'Verbunden' : 'Nicht eingerichtet', on ? 'good' : '');
+  $(`#${id}`).textContent = on ? 'Verwalten' : 'Einrichten';
+  $(`#${id}new`).textContent = on ? 'Neuen Schlüssel erzeugen' : 'Schlüssel erzeugen';
+}
+const closers = [];  // klappt beim Seitenwechsel alles zu und vergisst angezeigte Schlüssel
+for (const [id, {name, url, off}] of Object.entries(LINKS)) {
+  const key = $(`#${id}key`), row = $(`#${id}keyrow`), box = $(`#${id}box`);
+  const forget = () => { key.value = ''; row.hidden = true; };
+  $(`#${id}url`).value = url;
+  $(`#${id}warn`).hidden = location.protocol === 'https:';
+  $(`#${id}new`).disabled = !isSecureContext;
+  const toggle = open => {
+    box.hidden = !open;
+    $(`#${id}`).setAttribute('aria-expanded', open);
+    forget();
+  };
+  $(`#${id}`).addEventListener('click', () => toggle(box.hidden));
+  closers.push(() => toggle(false));
+  $(`#${id}urlcopy`).addEventListener('click', () => copyAndSay(url, 'URL'));
+  $(`#${id}keycopy`).addEventListener('click', () => copyAndSay(key.value, 'API-Schlüssel'));
+  $(`#${id}new`).addEventListener('click', async e => {
+    const d = await run('/api/key', {name}, e.target);
+    if (!d) return;
+    key.value = d.key;
+    delete d.key;
+    row.hidden = false;
+  });
+  $(`#${id}off`).addEventListener('click', async e => {
+    if (await run('/api/keyoff', {name}, e.target)) { forget(); say(off + ' keine Aliasse mehr anlegen.'); }
+  });
+}
+async function sync(b) {
+  const d = await run('/api/sync', {}, b);
+  if (d && !d.sync.pending) say('Sperrliste übertragen');
+}
+$('#push').addEventListener('click', e => sync(e.target));
+$('#logout').addEventListener('click', async () => {
+  if (await api('/api/logout', {})) location.replace('/');
+});
+
+/* Lesezeichen: öffnet die App mit dem Namen der Seite, auf der man gerade ist */
+$('#marklet').href = "javascript:void(function(){var u='" + location.origin + "/#neu='+encodeURIComponent(location.hostname);window.open(u)||(location.href=u)}())";
+$('#marklet').addEventListener('click', e => { e.preventDefault(); say('Zieh den Knopf mit der Maus in deine Lesezeichenleiste.'); });
+function siteName(host) {
+  if (/^[\d.]+$|:/.test(host)) return host;  // IP-Adresse
+  const parts = host.toLowerCase().split('.');
+  if (parts.length > 1) parts.pop();
+  if (parts.length > 1 && /^(co|com|org|net|ac|gov|or|gv|edu|ne|go)$/.test(parts.at(-1))) parts.pop();  // etwa amazon.co.uk
+  const name = parts.at(-1);
+  return name.charAt(0).toUpperCase() + name.slice(1);
+}
+function fromBookmark() {
+  if (!S || !location.hash.startsWith('#neu=')) return;
+  const host = new URLSearchParams(location.hash.slice(1)).get('neu');
+  history.replaceState(null, '', '/');
+  if (!host) return;
+  $('#next').click();
+  $('#provider').value = siteName(host);
+  preview();
+}
+window.addEventListener('hashchange', () => {
+  closers.forEach(close => close());
+  if (!S || !$('#login').hidden) return;
+  render();
+  fromBookmark();
+  scrollTo(0, 0);
+});
+
+/* Liste */
+async function block(a, blocked, b) {
+  const d = await run('/api/change', {address: a.address, blocked}, b);
+  if (d && !d.sync.pending) say(a.provider + (blocked ? ' ist gesperrt' : ' ist wieder aktiv'), false, button('Rückgängig', '', x => block(a, !blocked, x)));
+}
+function askBlock(a, acts, b) {
+  // Ein selbst gewählter Name könnte eine echte Adresse sein: lieber einmal nachfragen
+  if (a.blocked || !a.own) return block(a, !a.blocked, b);
+  const yes = button('Trotzdem sperren', 'bad', x => block(a, true, x));
+  acts.replaceChildren(el('p', a.address + ' wurde nicht zufällig erzeugt. Ist das wirklich nur ein Alias? Nach dem Sperren kommen dort keine Mails mehr an.'),
+    yes, button('Abbrechen', '', render));
+  yes.focus();
+}
+function labeled(text, input) {
+  const l = el('label', text);
+  l.append(input);
+  return l;
+}
+function panel(a) {
+  const box = el('div', '', 'panel'), f = el('form'), i = el('input'), acts = el('div', '', 'row');
+  box.id = 'panel' + a.id;
+  i.value = draft ?? a.note;  // Getipptes übersteht den Neuaufbau der Liste
+  i.addEventListener('input', () => draft = i.value);
+  i.maxLength = 500; i.placeholder = 'Wofür ist der Alias?'; i.setAttribute('aria-label', 'Notiz zu ' + a.provider);
+  f.append(labeled('Notiz', i), el('button', 'Speichern'));
+  f.addEventListener('submit', async e => {
+    e.preventDefault();
+    if (await run('/api/change', {address: a.address, note: i.value}, e.submitter)) { draft = null; say('Notiz gespeichert'); }
+  });
+  acts.append(
+    button(a.blocked ? 'Entsperren' : 'Sperren', a.blocked ? '' : 'bad', b => askBlock(a, acts, b), a.id + 'block'),
+    button('Eintrag löschen', 'plain', () => {
+      const yes = button('Löschen', 'bad', async b => { if (await run('/api/delete', {address: a.address}, b)) say('Eintrag gelöscht'); });
+      acts.replaceChildren(el('p', 'Nur der Eintrag verschwindet. Mails an die Adresse kommen ' + (a.blocked ? 'dann wieder' : 'weiter') + ' an.'),
+        yes, button('Behalten', '', render));
+      yes.focus();
+    }));
+  const fields = el('div', '', 'fields');
+  fields.append(f);
+  if (!a.blocked) fields.append(labeled('Ablauf', expiry(a)));
+  const via = !a.source ? '' : a.source === 'App' ? ' in der App' : ' mit ' + (a.source === 'iPhone' ? 'dem iPhone' : a.source);
+  box.append(fields, acts, el('p', 'Angelegt am ' + day(a.created) + via, 'dim'));
+  return box;
+}
+const day = iso => new Date(iso).toLocaleDateString('de-DE');
+function expiry(a) {
+  const s = el('select');
+  s.setAttribute('aria-label', 'Ablauf von ' + a.provider);
+  s.append(new Option(a.expires ? 'Läuft am ' + day(a.expires) + ' ab' : 'Läuft nicht ab', ''));
+  for (const n of [7, 30, 90]) s.append(new Option('Ab heute noch ' + n + ' Tage', n));
+  if (a.expires) s.append(new Option('Nicht ablaufen lassen', 0));
+  s.addEventListener('change', async () => {
+    if (await run('/api/change', {address: a.address, days: +s.value}, s)) say('Ablauf geändert');
+    else render();
+  });
+  return s;
+}
+function item(a) {
+  const li = el('li', '', a.blocked ? 'blocked' : ''), row = el('div', '', 'item'), text = el('div'), acts = el('div', '', 'acts');
+  const face = el('div', [...a.provider][0].toUpperCase(), 'face'), who = el('div', a.provider, 'who');
+  face.setAttribute('aria-hidden', 'true');
+  if (a.blocked) who.append(el('span', 'Gesperrt', 'pill void'));
+  else if (a.expires) {
+    // Kalendertage: gleicht Zeitumstellung und kleine Abweichungen zur Serveruhr aus
+    const left = Math.round((new Date(a.expires).setHours(0, 0, 0, 0) - new Date().setHours(0, 0, 0, 0)) / 864e5);
+    who.append(el('span', left > 1 ? 'Noch ' + left + ' Tage' : left === 1 ? 'Noch 1 Tag' : 'Läuft heute ab', 'pill good'));
+  }
+  const mail = el('div', '', 'dim mail');
+  mail.append(...halves(a.address));
+  text.append(who, mail);
+  if (a.note) text.append(el('div', a.note, 'dim'));
+  if (a.blocked && a.expires && new Date(a.expires) < new Date()) text.append(el('div', 'Abgelaufen am ' + day(a.expires), 'dim'));
+  const open = openId === a.address;
+  const more = iconButton('more', a.provider + ' bearbeiten', () => { openId = open ? null : a.address; draft = null; render(); }, a.id + 'more');
+  more.setAttribute('aria-expanded', open);
+  acts.append(iconButton('copy', a.address + ' kopieren', () => copyAndSay(a.address), a.id + 'copy'), more);
+  row.append(face, text, acts);
+  li.append(row);
+  if (open) li.append(panel(a));
+  return li;
+}
+function notice() {
+  const s = $('#sync'), y = S.sync;
+  s.hidden = !y.pending;
+  s.replaceChildren();
+  if (y.enabled) {
+    s.append(el('p', y.error ? 'Die Sperrliste ist noch nicht beim Mailanbieter angekommen: ' + y.error : 'Die Sperrliste wird gerade übertragen. Steht das nach dem Neuladen noch da, bitte erneut übertragen.'));
+    const row = el('div', '', 'row');
+    row.append(button('Erneut übertragen', '', sync));
+    s.append(row);
+  } else {
+    const row = el('div', '', 'row');
+    if (y.rule) {
+      s.append(el('p', 'Es ist kein Zugang zum Mailanbieter eingetragen. Die Sperrliste gilt erst, wenn du diese Regel selbst in dein Sieve-Skript einträgst. Steht dort schon eine „Alias-Sperrliste“, ersetze sie. Eine require-Zeile gehört ganz an den Anfang des Skripts.'), el('pre', y.rule));
+      row.append(button('Regel kopieren', '', () => copyAndSay(y.rule, 'Regel')));
+    } else {
+      s.append(el('p', 'Kein Alias ist mehr gesperrt. Falls die Regel „Alias-Sperrliste“ in deinem Filter steht, lösche sie dort, sonst werden Mails weiter verworfen.'));
+    }
+    row.append(button('Erledigt', '', async b => { if (!await run('/api/done', {rule: y.rule}, b) && code === 409) load(); }));
+    s.append(row);
+  }
+}
+const TABS = {
+  alle: ['Alle', () => true, ''],
+  aktiv: ['Aktiv', a => !a.blocked, 'Alle Aliasse sind gesperrt.'],
+  zeit: ['Auf Zeit', a => !a.blocked && a.expires, 'Kein Alias läuft gerade ab.'],
+  gesperrt: ['Gesperrt', a => a.blocked, 'Kein Alias ist gesperrt.'],
+};
+function render() {
+  const key = document.activeElement?.dataset?.key;
+  show('app');
+  $('#tabs').replaceChildren(...Object.entries(TABS).map(([id, [name, fits]]) => {
+    const b = button(name, '', () => { filter = id; render(); }, 'tab' + id);
+    b.append(' ', el('small', String(S.aliases.filter(fits).length)));
+    b.setAttribute('aria-pressed', filter === id);
+    return b;
+  }));
+  const q = $('#q').value.trim().toLowerCase();
+  const hits = S.aliases.filter(a => TABS[filter][1](a) &&
+    (a.address + ' ' + a.provider + ' ' + a.note).toLowerCase().includes(q));
+  $('#list').replaceChildren(...hits.map(item));
+  $('.tools').hidden = !S.aliases.length;
+  $('#empty').hidden = hits.length > 0;
+  $('#empty').textContent = !S.aliases.length ? 'Noch keine Aliasse. Tippe oben einen Anbieter ein, dann steht hier deine erste Adresse.'
+    : q ? 'Kein Alias passt zur Suche.' : TABS[filter][2];
+  notice();
+  mailbox();
+  Object.keys(LINKS).forEach(link);
+  preview();
+  if (key) document.querySelector('[data-key="' + key + '"]')?.focus({preventScroll: true});
+}
+$('#q').addEventListener('input', render);
+$('#login').addEventListener('submit', async e => {
+  e.preventDefault();
+  if (await api('/api/login', {password: $('#pw').value, https: location.protocol === 'https:'})) { $('#pw').value = ''; $('#toast').hidden = true; load().then(fromBookmark); }
+});
+$('#retry').addEventListener('click', () => load().then(fromBookmark));
+document.addEventListener('keydown', e => {
+  if (e.key === '/' && S && !$('#app').hidden && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) { e.preventDefault(); $('#q').focus(); }
+});
+$('#plain').hidden = location.protocol === 'https:';
+roll();
+load().then(d => { if (d && matchMedia('(hover: hover)').matches) $('#provider').focus(); fromBookmark(); });
+</script>
+</body>
+</html>

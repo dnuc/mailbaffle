@@ -1,0 +1,15 @@
+const {chromium}=require(process.argv[2]);(async()=>{const b=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox']});const ok=(n,c)=>console.log((c?'ok  ':'FEHLER ')+n);
+const c=await b.newContext({viewport:{width:390,height:844}});const p=await c.newPage();p.setDefaultTimeout(5000);p.on('pageerror',e=>console.log('JSERR',e.message));
+await p.goto('http://localhost:8099/');await p.fill('#pw','test pw');await p.click('#login button');await p.waitForSelector('#app:not([hidden])');
+await p.fill('#provider','Gewinnspiel');await p.click('#opts');ok('Hinweis anfangs aus',await p.isHidden('#dayshint'));await p.selectOption('#days','7');ok('Hinweis an',await p.isVisible('#dayshint'));await p.screenshot({path:'/tmp/mailbaffle-test/f1.png'});
+await p.click('#draft .go');await p.waitForSelector('#after:not([hidden])');const li=p.locator('#list li').first();ok(await li.innerText(),/Noch 7 Tage/.test(await li.innerText()));
+await p.click('#next');await p.click('#opts');ok('Auswahl zurückgesetzt',await p.inputValue('#days')==='0');await p.click('#opts');
+await li.locator('button[aria-expanded]').click();await li.locator('input').fill('halb');await li.locator('select').selectOption('30');await p.waitForFunction(()=>/geändert/.test(document.querySelector('#toast').textContent));ok('Notiz bleibt beim Ändern',await li.locator('input').inputValue()==='halb');console.log('    ',await li.locator('select option').allInnerTexts());
+await p.click('#toast button');await p.screenshot({path:'/tmp/mailbaffle-test/f2.png',fullPage:true});
+await li.locator('select').selectOption('0');await p.waitForFunction(()=>!/Noch \d+ Tage/.test(document.querySelector('#list li').innerText));ok('aufgehoben',true);
+await p.click('#nav');await p.click('#sc');await p.click('#scnew');await p.waitForSelector('#sckeyrow:not([hidden])');const K=await p.inputValue('#sckey');ok('URL '+await p.inputValue('#scurl'),K.length===43);
+ok('Bitwarden unberührt',/Noch kein/.test(await p.textContent('#bwstate')));
+const r=await p.request.post('http://localhost:8099/api/shortcut',{headers:{Authentication:K},data:{url:'https://www.zalando.de/x'}});ok('Kurzbefehl '+await r.text(),r.status()===201);
+await p.evaluate(()=>document.querySelector('#toast').hidden=true);await p.screenshot({path:'/tmp/mailbaffle-test/f3.png',fullPage:true});ok('keine Überbreite',await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+await p.click('#nav');await p.click('#nav');ok('Seitenwechsel vergisst Schlüssel',await p.isHidden('#scbox')&&await p.inputValue('#sckey')==='');await p.click('#sc');await p.click('#scoff');await p.waitForSelector('#toast:not([hidden])');ok(await p.textContent('#toast span'),true);
+await b.close()})().catch(e=>{console.log(e);process.exit(1)});

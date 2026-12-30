@@ -1,0 +1,16 @@
+const {chromium}=require(process.argv[2]);
+(async()=>{const b=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox','--host-resolver-rules=MAP www.amazon.co.uk 127.0.0.1']});
+const c=await b.newContext({viewport:{width:1270,height:728}});await c.grantPermissions(['clipboard-read','clipboard-write'],{origin:'http://localhost:8095'});
+const p=await c.newPage();p.setDefaultTimeout(6000);p.on('pageerror',e=>console.log('JSERR',e.message));
+await p.goto('http://localhost:8095/#neu=www.otto.de');await p.fill('#pw','test pw');await p.click('#login button');await p.waitForSelector('#app:not([hidden])');await p.waitForTimeout(200);
+console.log('nach Login:',await p.inputValue('#provider'),await p.textContent('#preview'),p.url());
+await p.keyboard.press('Enter');await p.waitForSelector('#after:not([hidden])');await p.waitForTimeout(200);
+console.log(await p.textContent('#status'),'| sicher',await p.evaluate(()=>isSecureContext),'|',await p.evaluate(()=>navigator.clipboard.readText()));
+const href=await p.getAttribute('#marklet','href');console.log(href);
+await p.click('#nav');await p.click('#marklet');console.log(await p.textContent('#toast span'));
+for(const h of ['amazon.de','www.amazon.co.uk','shop.dm.de','localhost','xn--bcker-gra.de'])console.log(h,'->',await p.evaluate(h=>siteName(h),h));
+await p.screenshot({path:'/tmp/mailbaffle-test/mark.png',fullPage:true});
+await c.route('https://www.amazon.co.uk/**',r=>r.fulfill({contentType:'text/html',body:'<h1>Shop</h1>'}));const q=await c.newPage();await q.goto('https://www.amazon.co.uk/');
+const [n]=await Promise.all([c.waitForEvent('page'),q.evaluate(h=>{const a=document.createElement('a');a.href=h;document.documentElement.append(a);a.click()},href)]);
+await n.waitForSelector('#app:not([hidden])');await n.waitForTimeout(200);console.log('Lesezeichen:',await n.inputValue('#provider'),await n.textContent('#preview'),'Fokus',await n.evaluate(()=>document.activeElement.id));
+await b.close()})().catch(e=>{console.log(e);process.exit(1)});

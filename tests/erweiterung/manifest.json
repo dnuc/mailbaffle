@@ -1,0 +1,1 @@
+{"manifest_version":3,"name":"t","version":"1","host_permissions":["https://*/*","http://*/*"],"background":{"service_worker":"w.js"}}

@@ -1,0 +1,1 @@
+{"name": "MailBaffle", "short_name": "MailBaffle", "start_url": "/", "display": "standalone", "background_color": "#eceef1", "theme_color": "#eceef1", "icons": [{"src": "/icon.png", "sizes": "512x512", "type": "image/png"}]}
